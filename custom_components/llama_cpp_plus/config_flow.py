@@ -1,4 +1,4 @@
-"""Config flow for llama.cpp integration."""
+"""Config flow for llama.cpp Plus integration."""
 
 from collections.abc import Mapping
 import logging

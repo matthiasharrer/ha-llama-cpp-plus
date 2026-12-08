@@ -1,4 +1,4 @@
-"""Fixtures for llama.cpp integration tests."""
+"""Fixtures for llama.cpp Plus integration tests."""
 
 from collections.abc import AsyncGenerator, Generator
 from dataclasses import dataclass, field
@@ -10,7 +10,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components import conversation
-from homeassistant.components.llama_cpp.const import (
+from custom_components.llama_cpp_plus.const import (
     CONF_BASE_URL,
     DEFAULT_BASE_URL,
     DEFAULT_CONVERSATION_NAME,
@@ -50,7 +50,7 @@ async def mock_setup_integration(
     platforms: list[Platform],
 ) -> AsyncGenerator[None]:
     """Set up the integration."""
-    with patch(f"homeassistant.components.{DOMAIN}.PLATFORMS", platforms):
+    with patch(f"custom_components.{DOMAIN}.PLATFORMS", platforms):
         assert await async_setup_component(hass, DOMAIN, {})
         await hass.async_block_till_done()
         yield
@@ -77,7 +77,7 @@ def mock_config_entry_fixture(
     """Fixture to create a configuration entry."""
     config_entry = MockConfigEntry(
         domain=DOMAIN,
-        title="llama.cpp",
+        title="llama.cpp Plus",
         data={
             **CONFIG_ENTRY_DATA,
             **config_entry_data,

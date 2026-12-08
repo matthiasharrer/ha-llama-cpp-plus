@@ -1,4 +1,4 @@
-"""Tests for the llama.cpp conversation platform."""
+"""Tests for the llama.cpp Plus conversation platform."""
 
 from collections.abc import AsyncGenerator, Generator
 import datetime as dt
@@ -28,7 +28,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components import conversation
-from homeassistant.components.llama_cpp.const import CONF_STREAMING
+from custom_components.llama_cpp_plus.const import CONF_STREAMING
 from homeassistant.const import CONF_LLM_HASS_API
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import intent
@@ -99,7 +99,7 @@ async def test_conversation_entity(
             "hello",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
@@ -115,7 +115,7 @@ async def test_conversation_entity_streaming_support(
 ) -> None:
     """Verify the conversation entity advertises streaming support."""
     agent_info = conversation.async_get_agent_info(
-        hass, "conversation.llama_cpp_conversation"
+        hass, "conversation.llama_cpp_plus_conversation"
     )
 
     assert agent_info is not None
@@ -207,7 +207,7 @@ async def test_function_call(
             "Please call the test function",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
@@ -304,7 +304,7 @@ async def test_function_call_with_datetime_tool_results(
             "Please call the test function",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type is intent.IntentResponseType.ACTION_DONE
@@ -398,7 +398,7 @@ async def test_function_exception(
             "Please call the test function",
             "conversation-id",
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ERROR
@@ -519,7 +519,7 @@ async def test_streaming_response(
             "hello",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
@@ -592,7 +592,7 @@ async def test_streaming_response_redundant_role(
             "hello",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
@@ -655,7 +655,7 @@ async def test_streaming_response_content_in_final_chunk(
             "hello",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
@@ -696,7 +696,7 @@ async def test_streaming_tool_call_arguments_in_final_chunk(
             "Please call the test function twice",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
@@ -766,7 +766,7 @@ async def test_streaming_several_tool_call_deltas_in_one_chunk(
             "Please call the test function twice",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
@@ -845,7 +845,7 @@ async def test_streaming_response_error(
             "hello",
             mock_chat_log.conversation_id,
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ERROR
@@ -884,7 +884,7 @@ async def test_conversation_agent_error(
             "hello",
             "conversation-id",
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ERROR
@@ -927,7 +927,7 @@ async def test_conversation_agent_structured_error(
             "hello",
             "conversation-id",
             Context(),
-            agent_id="conversation.llama_cpp_conversation",
+            agent_id="conversation.llama_cpp_plus_conversation",
         )
 
     assert result.response.response_type == intent.IntentResponseType.ERROR

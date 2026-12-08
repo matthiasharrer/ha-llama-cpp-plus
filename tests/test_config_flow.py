@@ -1,4 +1,4 @@
-"""Tests for the llama.cpp config flow."""
+"""Tests for the llama.cpp Plus config flow."""
 
 from collections.abc import Generator
 from typing import Any
@@ -10,7 +10,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import config_entries
-from homeassistant.components.llama_cpp.const import (
+from custom_components.llama_cpp_plus.const import (
     CONF_BASE_URL,
     CONF_CHAT_MODEL,
     CONF_MAX_TOKENS,
@@ -37,7 +37,7 @@ RECOMMENDED_OPTIONS = {
 def mock_setup(hass: HomeAssistant) -> Generator[AsyncMock]:
     """Mock the setup of the integration."""
     with patch(
-        f"homeassistant.components.{DOMAIN}.async_setup_entry", return_value=None
+        f"custom_components.{DOMAIN}.async_setup_entry", return_value=None
     ) as mock_setup_entry:
         yield mock_setup_entry
 
@@ -271,7 +271,7 @@ async def test_creating_conversation_subentry_not_loaded(
     """Test creating a conversation subentry when entry is not loaded."""
     await hass.config_entries.async_unload(mock_config_entry.entry_id)
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.openai.resources.models.AsyncModels.list",
+        "custom_components.llama_cpp_plus.config_flow.openai.resources.models.AsyncModels.list",
         return_value=[],
     ):
         result = await hass.config_entries.subentries.async_init(
@@ -290,7 +290,7 @@ async def test_creating_conversation_subentry_error(
 ) -> None:
     """Test creating a conversation subentry handles connection errors."""
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.openai.resources.models.AsyncModels.list",
+        "custom_components.llama_cpp_plus.config_flow.openai.resources.models.AsyncModels.list",
         side_effect=openai.APIConnectionError(request=None),
     ):
         result = await hass.config_entries.subentries.async_init(
@@ -355,7 +355,7 @@ async def test_config_flow_model_selection_fallbacks(
         yield
 
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.openai.resources.models.AsyncModels.list",
+        "custom_components.llama_cpp_plus.config_flow.openai.resources.models.AsyncModels.list",
         side_effect=mock_empty_list,
     ):
         result2 = await hass.config_entries.flow.async_configure(
@@ -384,7 +384,7 @@ async def test_config_flow_model_selection_fallbacks(
         yield model2
 
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.openai.resources.models.AsyncModels.list",
+        "custom_components.llama_cpp_plus.config_flow.openai.resources.models.AsyncModels.list",
         side_effect=mock_custom_list,
     ):
         result3 = await hass.config_entries.flow.async_configure(
@@ -411,7 +411,7 @@ async def test_config_flow_connection_errors(
 
     # 1. Test AuthenticationError
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.openai.resources.models.AsyncModels.list",
+        "custom_components.llama_cpp_plus.config_flow.openai.resources.models.AsyncModels.list",
         side_effect=openai.AuthenticationError(
             message="Invalid Key",
             response=httpx2.Response(
@@ -432,7 +432,7 @@ async def test_config_flow_connection_errors(
 
     # 2. Test APIConnectionError
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.openai.resources.models.AsyncModels.list",
+        "custom_components.llama_cpp_plus.config_flow.openai.resources.models.AsyncModels.list",
         side_effect=openai.APIConnectionError(
             request=httpx2.Request(method="GET", url="test")
         ),
@@ -448,7 +448,7 @@ async def test_config_flow_connection_errors(
 
     # 3. Test OpenAIError (Generic API errors)
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.openai.resources.models.AsyncModels.list",
+        "custom_components.llama_cpp_plus.config_flow.openai.resources.models.AsyncModels.list",
         side_effect=openai.OpenAIError("generic error"),
     ):
         result4 = await hass.config_entries.flow.async_configure(
@@ -610,7 +610,7 @@ async def test_config_flow_unexpected_exception(
     assert result["step_id"] == "user"
 
     with patch(
-        "homeassistant.components.llama_cpp.config_flow.async_create_client",
+        "custom_components.llama_cpp_plus.config_flow.async_create_client",
         side_effect=RuntimeError("Unexpected error"),
     ):
         result2 = await hass.config_entries.flow.async_configure(
@@ -653,7 +653,7 @@ async def test_reauth_flow(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reauth_confirm"
     assert result["description_placeholders"] == {
-        "name": "llama.cpp",
+        "name": "llama.cpp Plus",
         CONF_BASE_URL: "http://localhost:8080/v1",
     }
 

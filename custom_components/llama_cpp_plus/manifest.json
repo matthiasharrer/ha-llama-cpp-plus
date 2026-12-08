@@ -1,15 +1,14 @@
 {
-  "domain": "llama_cpp",
-  "name": "llama.cpp",
+  "domain": "llama_cpp_plus",
+  "name": "llama.cpp Plus",
   "after_dependencies": ["assist_pipeline", "intent"],
-  "categories": ["ai_voice.ai_models"],
-  "codeowners": ["@allenporter"],
+  "codeowners": ["@matthiasharrer"],
   "config_flow": true,
-  "connectivity": ["network"],
   "dependencies": ["conversation"],
-  "documentation": "https://www.home-assistant.io/integrations/llama_cpp",
+  "documentation": "https://github.com/matthiasharrer/ha-llama-cpp-plus",
   "integration_type": "service",
   "iot_class": "local_polling",
-  "quality_scale": "bronze",
-  "requirements": ["openai==3.26.0"]
+  "issue_tracker": "https://github.com/matthiasharrer/ha-llama-cpp-plus/issues",
+  "requirements": ["openai==3.26.0"],
+  "version": "0.1.0"
 }

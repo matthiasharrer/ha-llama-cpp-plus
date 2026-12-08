@@ -1,11 +1,11 @@
-"""Constants for the llama.cpp integration."""
+"""Constants for the llama.cpp Plus integration."""
 
 import logging
 
-DOMAIN = "llama_cpp"
+DOMAIN = "llama_cpp_plus"
 LOGGER = logging.getLogger(__package__)
 
-DEFAULT_CONVERSATION_NAME = "llama.cpp Conversation"
+DEFAULT_CONVERSATION_NAME = "llama.cpp Plus Conversation"
 
 CONF_CHAT_MODEL = "chat_model"
 CONF_MAX_TOKENS = "max_tokens"

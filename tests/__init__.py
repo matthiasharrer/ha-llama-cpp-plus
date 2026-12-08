@@ -1,1 +1,1 @@
-"""Tests for the llama.cpp integration."""
+"""Tests for the llama.cpp Plus integration."""

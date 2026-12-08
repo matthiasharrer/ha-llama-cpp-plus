@@ -8,7 +8,7 @@
       'role': 'user',
     }),
     dict({
-      'agent_id': 'conversation.llama_cpp_conversation',
+      'agent_id': 'conversation.llama_cpp_plus_conversation',
       'content': 'Hello, how can I help you?',
       'created': HAFakeDatetime(2024, 5, 24, 12, 0, tzinfo=datetime.timezone.utc),
       'native': None,
@@ -27,7 +27,7 @@
       'role': 'user',
     }),
     dict({
-      'agent_id': 'conversation.llama_cpp_conversation',
+      'agent_id': 'conversation.llama_cpp_plus_conversation',
       'content': None,
       'created': HAFakeDatetime(2024, 5, 24, 12, 0, tzinfo=datetime.timezone.utc),
       'native': None,
@@ -45,7 +45,7 @@
       ]),
     }),
     dict({
-      'agent_id': 'conversation.llama_cpp_conversation',
+      'agent_id': 'conversation.llama_cpp_plus_conversation',
       'created': HAFakeDatetime(2024, 5, 24, 12, 0, tzinfo=datetime.timezone.utc),
       'result': dict({
         'data': 'value1',
@@ -56,7 +56,7 @@
       'tool_name': 'test_tool',
     }),
     dict({
-      'agent_id': 'conversation.llama_cpp_conversation',
+      'agent_id': 'conversation.llama_cpp_plus_conversation',
       'content': 'I have successfully called the function',
       'created': HAFakeDatetime(2024, 5, 24, 12, 0, tzinfo=datetime.timezone.utc),
       'native': None,

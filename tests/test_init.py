@@ -1,4 +1,4 @@
-"""Tests for llama.cpp integration setup."""
+"""Tests for llama.cpp Plus integration setup."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -15,7 +15,7 @@ async def test_setup_unload_entry(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
 ) -> None:
-    """Test setting up and unloading llama.cpp entry."""
+    """Test setting up and unloading llama.cpp Plus entry."""
     with patch(
         "openai.resources.models.AsyncModels.list",
         new_callable=AsyncMock,

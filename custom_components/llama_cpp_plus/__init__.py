@@ -1,4 +1,4 @@
-"""The llama.cpp integration."""
+"""The llama.cpp Plus integration."""
 
 import logging
 
@@ -22,7 +22,7 @@ type LlamaCppConfigEntry = ConfigEntry[openai.AsyncOpenAI]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LlamaCppConfigEntry) -> None:
-    """Set up llama.cpp from a config entry."""
+    """Set up llama.cpp Plus from a config entry."""
     client = await async_create_client(hass, entry.data)
 
     # Validate the connection by listing models
@@ -49,7 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LlamaCppConfigEntry) -> 
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LlamaCppConfigEntry) -> None:
-    """Unload llama.cpp."""
+    """Unload llama.cpp Plus."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
