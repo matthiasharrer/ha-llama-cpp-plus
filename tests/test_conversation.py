@@ -28,7 +28,13 @@ from pytest_homeassistant.common import MockConfigEntry
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components import conversation
-from custom_components.llama_cpp_plus.const import CONF_STREAMING
+from custom_components.llama_cpp_plus.const import (
+    CONF_EXTRA_BODY,
+    CONF_REASONING_EFFORT,
+    CONF_RECOMMENDED,
+    CONF_STREAMING,
+    CONF_THINKING,
+)
 from homeassistant.const import CONF_LLM_HASS_API
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import intent
@@ -935,3 +941,128 @@ async def test_conversation_agent_structured_error(
         result.response.speech["plain"]["speech"]
         == "Your account or API key has insufficient credits: Insufficient Balance"
     )
+
+
+def _simple_completion() -> ChatCompletion:
+    """Return a plain assistant answer."""
+    return ChatCompletion(
+        id="chatcmpl-1",
+        choices=[
+            Choice(
+                finish_reason="stop",
+                index=0,
+                message=ChatCompletionMessage(content="Hi", role="assistant"),
+            )
+        ],
+        created=1700000000,
+        model="qwen3",
+        object="chat.completion",
+    )
+
+
+@pytest.mark.parametrize(
+    ("config_entry_options", "expected_kwargs"),
+    [
+        ({}, {}),
+        (
+            {CONF_THINKING: "on", CONF_REASONING_EFFORT: "medium"},
+            {
+                "extra_body": {"chat_template_kwargs": {"enable_thinking": True}},
+                "reasoning_effort": "medium",
+            },
+        ),
+        (
+            {
+                CONF_RECOMMENDED: False,
+                CONF_THINKING: "off",
+                CONF_EXTRA_BODY: '{"top_k": 20}',
+            },
+            {
+                "extra_body": {
+                    "top_k": 20,
+                    "chat_template_kwargs": {"enable_thinking": False},
+                }
+            },
+        ),
+    ],
+    ids=["defaults", "thinking_on", "extra_body"],
+)
+async def test_conversation_request_options(
+    hass: HomeAssistant,
+    mock_completion: AsyncMock,
+    expected_kwargs: dict[str, Any],
+) -> None:
+    """Test the conversation subentry options are sent with the request."""
+    mock_completion.return_value = _simple_completion()
+
+    result = await conversation.async_converse(
+        hass,
+        "hello",
+        None,
+        Context(),
+        agent_id="conversation.llama_cpp_plus_conversation",
+    )
+
+    assert result.response.response_type == intent.IntentResponseType.ACTION_DONE
+    kwargs = mock_completion.call_args.kwargs
+    assert {
+        key: kwargs[key]
+        for key in ("extra_body", "reasoning_effort")
+        if key in kwargs
+    } == expected_kwargs
+
+
+async def test_conversation_reasoning_content_not_spoken(
+    hass: HomeAssistant,
+    mock_completion: AsyncMock,
+) -> None:
+    """Test reasoning_content is not part of the conversation answer."""
+    mock_completion.return_value = ChatCompletion(
+        id="chatcmpl-1",
+        choices=[
+            Choice(
+                finish_reason="stop",
+                index=0,
+                message=ChatCompletionMessage(
+                    content="Hi", role="assistant", reasoning_content="Greet back."
+                ),
+            )
+        ],
+        created=1700000000,
+        model="qwen3",
+        object="chat.completion",
+    )
+
+    result = await conversation.async_converse(
+        hass,
+        "hello",
+        None,
+        Context(),
+        agent_id="conversation.llama_cpp_plus_conversation",
+    )
+
+    assert result.response.speech["plain"]["speech"] == "Hi"
+
+
+@pytest.mark.parametrize(
+    "config_entry_options",
+    [{CONF_RECOMMENDED: False, CONF_EXTRA_BODY: "not json"}],
+)
+async def test_conversation_invalid_extra_body(
+    hass: HomeAssistant,
+    mock_completion: AsyncMock,
+) -> None:
+    """Test an invalid stored extra body gives an error response."""
+    result = await conversation.async_converse(
+        hass,
+        "hello",
+        None,
+        Context(),
+        agent_id="conversation.llama_cpp_plus_conversation",
+    )
+
+    assert result.response.response_type == intent.IntentResponseType.ERROR
+    assert result.response.speech["plain"]["speech"].startswith(
+        "Invalid extra body: "
+    )
+    assert mock_completion.call_count == 0

@@ -12,6 +12,9 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.components import conversation
 from custom_components.llama_cpp_plus.const import (
     CONF_BASE_URL,
+    CONF_RECOMMENDED,
+    CONF_THINKING,
+    DEFAULT_AI_TASK_NAME,
     DEFAULT_BASE_URL,
     DEFAULT_CONVERSATION_NAME,
     DOMAIN,
@@ -68,11 +71,18 @@ def config_entry_options_fixture() -> dict[str, Any]:
     return {}
 
 
+@pytest.fixture(name="ai_task_options")
+def ai_task_options_fixture() -> dict[str, Any]:
+    """Fixture for the options of the AI Task subentry."""
+    return {CONF_RECOMMENDED: True, CONF_THINKING: "off"}
+
+
 @pytest.fixture(name="mock_config_entry")
 def mock_config_entry_fixture(
     hass: HomeAssistant,
     config_entry_data: dict[str, Any],
     config_entry_options: dict[str, Any],
+    ai_task_options: dict[str, Any],
 ) -> MockConfigEntry:
     """Fixture to create a configuration entry."""
     config_entry = MockConfigEntry(
@@ -89,6 +99,12 @@ def mock_config_entry_fixture(
                 data={**config_entry_options},
                 subentry_type="conversation",
                 title=DEFAULT_CONVERSATION_NAME,
+                unique_id=None,
+            ),
+            ConfigSubentryData(
+                data={**ai_task_options},
+                subentry_type="ai_task_data",
+                title=DEFAULT_AI_TASK_NAME,
                 unique_id=None,
             ),
         ],

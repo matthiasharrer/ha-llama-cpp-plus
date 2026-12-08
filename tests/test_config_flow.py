@@ -13,10 +13,13 @@ from homeassistant import config_entries
 from custom_components.llama_cpp_plus.const import (
     CONF_BASE_URL,
     CONF_CHAT_MODEL,
+    CONF_EXTRA_BODY,
     CONF_MAX_TOKENS,
+    CONF_REASONING_EFFORT,
     CONF_RECOMMENDED,
     CONF_STREAMING,
     CONF_TEMPERATURE,
+    CONF_THINKING,
     CONF_TOP_P,
     DEFAULT_MODEL,
     DOMAIN,
@@ -87,6 +90,16 @@ async def test_config_flow(
                 CONF_CHAT_MODEL: "gpt-4",
             },
             "title": "Gpt 4",
+            "unique_id": None,
+        },
+        {
+            "subentry_type": "ai_task_data",
+            "data": {
+                CONF_RECOMMENDED: True,
+                CONF_CHAT_MODEL: "gpt-4",
+                CONF_THINKING: "off",
+            },
+            "title": "Gpt 4 AI Task",
             "unique_id": None,
         },
     ]
@@ -223,6 +236,16 @@ async def test_config_flow_no_streaming(
                 CONF_CHAT_MODEL: "gpt-4",
             },
             "title": "Gpt 4",
+            "unique_id": None,
+        },
+        {
+            "subentry_type": "ai_task_data",
+            "data": {
+                CONF_RECOMMENDED: True,
+                CONF_CHAT_MODEL: "gpt-4",
+                CONF_THINKING: "off",
+            },
+            "title": "Gpt 4 AI Task",
             "unique_id": None,
         },
     ]
@@ -756,3 +779,165 @@ async def test_reauth_flow_errors(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert mock_config_entry.data[CONF_API_KEY] == "sk-new-key"
+
+
+def _suggested_values(result: Any) -> dict[str, Any]:
+    """Return the suggested values of a form, by field name."""
+    return {
+        str(key): (key.description or {}).get("suggested_value")
+        for key in result["data_schema"].schema
+    }
+
+
+@pytest.mark.usefixtures("setup_integration")
+async def test_creating_ai_task_subentry(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test creating an AI Task subentry, with thinking off by default."""
+    result = await hass.config_entries.subentries.async_init(
+        (mock_config_entry.entry_id, "ai_task_data"),
+        context={"source": config_entries.SOURCE_USER},
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+    suggested = _suggested_values(result)
+    assert CONF_PROMPT not in suggested
+    assert CONF_LLM_HASS_API not in suggested
+    assert suggested[CONF_THINKING] == "off"
+    assert suggested[CONF_CHAT_MODEL] == DEFAULT_MODEL
+
+    result2 = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {
+            CONF_RECOMMENDED: True,
+            CONF_CHAT_MODEL: "qwen3-8b",
+            CONF_THINKING: "off",
+            CONF_REASONING_EFFORT: "none",
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result2["type"] is FlowResultType.CREATE_ENTRY
+    assert result2["title"] == "Qwen3 8b AI Task"
+    assert result2["data"] == {
+        CONF_RECOMMENDED: True,
+        CONF_CHAT_MODEL: "qwen3-8b",
+        CONF_THINKING: "off",
+        CONF_REASONING_EFFORT: "none",
+    }
+
+
+@pytest.mark.usefixtures("setup_integration")
+async def test_conversation_subentry_reasoning_options(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test thinking and reasoning effort are kept in recommended mode."""
+    result = await hass.config_entries.subentries.async_init(
+        (mock_config_entry.entry_id, "conversation"),
+        context={"source": config_entries.SOURCE_USER},
+    )
+    suggested = _suggested_values(result)
+    assert suggested[CONF_THINKING] is None
+    assert CONF_PROMPT in suggested
+
+    result2 = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {
+            **RECOMMENDED_OPTIONS,
+            CONF_THINKING: "on",
+            CONF_REASONING_EFFORT: "high",
+            CONF_EXTRA_BODY: '{"top_k": 20}',
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result2["type"] is FlowResultType.CREATE_ENTRY
+    # The extra body is an advanced option, hidden in recommended mode
+    assert result2["data"] == {
+        **RECOMMENDED_OPTIONS,
+        CONF_THINKING: "on",
+        CONF_REASONING_EFFORT: "high",
+    }
+
+
+@pytest.mark.parametrize("subentry_type", ["conversation", "ai_task_data"])
+@pytest.mark.usefixtures("setup_integration")
+async def test_subentry_invalid_extra_body(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_completion: AsyncMock,
+    subentry_type: str,
+) -> None:
+    """Test an invalid extra body is rejected before calling the server."""
+    result = await hass.config_entries.subentries.async_init(
+        (mock_config_entry.entry_id, subentry_type),
+        context={"source": config_entries.SOURCE_USER},
+    )
+    mock_completion.reset_mock()
+
+    user_input = {
+        CONF_RECOMMENDED: False,
+        CONF_CHAT_MODEL: "gpt-4",
+        CONF_THINKING: "off",
+        CONF_EXTRA_BODY: '{"model": "other"}',
+    }
+    result2 = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], user_input
+    )
+
+    assert result2["type"] is FlowResultType.FORM
+    assert result2["errors"] == {CONF_EXTRA_BODY: "invalid_extra_body"}
+    assert mock_completion.call_count == 0
+    assert _suggested_values(result2)[CONF_EXTRA_BODY] == '{"model": "other"}'
+
+    result3 = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {**user_input, CONF_EXTRA_BODY: '{"top_k": 20, "min_p": 0}'},
+    )
+    await hass.async_block_till_done()
+
+    assert result3["type"] is FlowResultType.CREATE_ENTRY
+    assert result3["data"][CONF_EXTRA_BODY] == '{"top_k": 20, "min_p": 0}'
+
+
+@pytest.mark.usefixtures("setup_integration")
+async def test_reconfiguring_ai_task_subentry(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test reconfiguring an existing AI Task subentry."""
+    subentry = next(
+        subentry
+        for subentry in mock_config_entry.subentries.values()
+        if subentry.subentry_type == "ai_task_data"
+    )
+
+    result = await hass.config_entries.subentries.async_init(
+        (mock_config_entry.entry_id, "ai_task_data"),
+        context={"source": "reconfigure", "subentry_id": subentry.subentry_id},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert _suggested_values(result)[CONF_THINKING] == "off"
+
+    result2 = await hass.config_entries.subentries.async_configure(
+        result["flow_id"],
+        {
+            CONF_RECOMMENDED: True,
+            CONF_CHAT_MODEL: "gpt-4",
+            CONF_THINKING: "on",
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert result2["type"] is FlowResultType.ABORT
+    assert result2["reason"] == "reconfigure_successful"
+    updated = mock_config_entry.subentries[subentry.subentry_id]
+    assert updated.title == "Gpt 4 AI Task"
+    assert updated.data == {
+        CONF_RECOMMENDED: True,
+        CONF_CHAT_MODEL: "gpt-4",
+        CONF_THINKING: "on",
+    }
