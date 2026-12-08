@@ -1,0 +1,196 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Dienst ist bereits konfiguriert",
+      "reauth_successful": "Erneute Authentifizierung war erfolgreich"
+    },
+    "error": {
+      "api_error": "Unerwarteter Fehler",
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Ungültige Authentifizierung",
+      "quota_exceeded": "Dein Konto oder API-Schlüssel hat kein ausreichendes Guthaben.",
+      "timeout": "Zeitüberschreitung bei der Verbindung.",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "step": {
+      "model": {
+        "data": {
+          "chat_model": "Modell"
+        },
+        "data_description": {
+          "chat_model": "Wähle das zu verwendende Modell."
+        }
+      },
+      "reauth_confirm": {
+        "data": {
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "api_key": "API-Schlüssel für den llama.cpp-Server."
+        },
+        "description": "Gib einen neuen API-Schlüssel für den llama.cpp-Server unter {base_url} ein.",
+        "title": "Authentifizierung für {name} abgelaufen"
+      },
+      "user": {
+        "data": {
+          "api_key": "API-Schlüssel",
+          "base_url": "URL"
+        },
+        "data_description": {
+          "api_key": "API-Schlüssel für den Server (optional).",
+          "base_url": "Basis-URL deines laufenden OpenAI-kompatiblen Servers (z. B. http://localhost:8080/v1)."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "api_error": {
+      "message": "API-Fehler: {message}."
+    },
+    "cannot_connect": {
+      "message": "Keine Verbindung zum Server: {message}."
+    },
+    "file_not_found": {
+      "message": "Datei existiert nicht: {file_path}."
+    },
+    "invalid_auth": {
+      "message": "Ungültige Authentifizierung: {message}."
+    },
+    "invalid_extra_body": {
+      "message": "Ungültiger Extra-Body: {message}."
+    },
+    "invalid_structured_response": {
+      "message": "Das Modell hat für die angeforderte Struktur kein gültiges JSON geliefert: {message}."
+    },
+    "json_parse_error": {
+      "message": "Unerwartete Tool-Argumente in der Antwort: {message}."
+    },
+    "no_assistant_response": {
+      "message": "Das Modell hat keine Antwort geliefert."
+    },
+    "quota_exceeded": {
+      "message": "Dein Konto oder API-Schlüssel hat kein ausreichendes Guthaben: {message}."
+    },
+    "timeout": {
+      "message": "Zeitüberschreitung bei der Verbindung: {message}."
+    },
+    "unsupported_file_type": {
+      "message": "Nur Bilder und PDFs werden von der OpenAI-API unterstützt, {file_path} ist weder ein Bild noch ein PDF."
+    }
+  },
+  "selector": {
+    "reasoning_effort": {
+      "options": {
+        "default": "Server-Standard (nicht senden)",
+        "none": "Keiner",
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch"
+      }
+    },
+    "thinking": {
+      "options": {
+        "default": "Modell-Standard",
+        "on": "An",
+        "off": "Aus"
+      }
+    }
+  },
+  "config_subentries": {
+    "ai_task_data": {
+      "abort": {
+        "cannot_connect": "Verbindung fehlgeschlagen",
+        "entry_not_loaded": "Solange die Konfiguration deaktiviert ist, kann nichts hinzugefügt werden.",
+        "invalid_auth": "Ungültige Authentifizierung",
+        "reconfigure_successful": "Neukonfiguration war erfolgreich"
+      },
+      "entry_type": "AI Task",
+      "error": {
+        "api_error": "Unerwarteter Fehler",
+        "cannot_connect": "Verbindung fehlgeschlagen",
+        "invalid_auth": "Ungültige Authentifizierung",
+        "invalid_extra_body": "Der Extra-Body muss ein JSON-Objekt sein und darf model, messages, stream, tools und response_format nicht setzen.",
+        "quota_exceeded": "Dein Konto oder API-Schlüssel hat kein ausreichendes Guthaben.",
+        "timeout": "Zeitüberschreitung bei der Verbindung.",
+        "unknown": "Unerwarteter Fehler"
+      },
+      "initiate_flow": {
+        "user": "AI Task hinzufügen"
+      },
+      "step": {
+        "init": {
+          "data": {
+            "chat_model": "Modell",
+            "extra_body": "Extra-Body (JSON)",
+            "max_tokens": "Maximale Anzahl Tokens in der Antwort",
+            "reasoning_effort": "Reasoning-Aufwand",
+            "recommended": "Empfohlene Modelleinstellungen",
+            "temperature": "Temperatur",
+            "thinking": "Thinking",
+            "top_p": "Top P"
+          },
+          "data_description": {
+            "chat_model": "Wähle das zu verwendende Modell.",
+            "extra_body": "Optionales JSON-Objekt, das in den Request-Body gemergt wird, z. B. für top_k oder min_p. Die Thinking-Einstellung wird darüber angewendet.",
+            "max_tokens": "Maximale Anzahl Tokens, die zurückgegeben werden.",
+            "reasoning_effort": "An den Server gesendeter Reasoning-Aufwand. Wird nur gesendet, wenn nicht „Server-Standard“ gewählt ist.",
+            "recommended": "Empfohlene Modelleinstellungen verwenden.",
+            "temperature": "Temperatur für die Variabilität der Antworten.",
+            "thinking": "Thinking des Modells an- oder ausschalten (als chat_template_kwargs.enable_thinking gesendet) oder dem Modell überlassen.",
+            "top_p": "Top-P-Wert für die Vielfalt der Antworten."
+          }
+        }
+      }
+    },
+    "conversation": {
+      "abort": {
+        "cannot_connect": "Verbindung fehlgeschlagen",
+        "entry_not_loaded": "Solange die Konfiguration deaktiviert ist, kann nichts hinzugefügt werden.",
+        "invalid_auth": "Ungültige Authentifizierung",
+        "reconfigure_successful": "Neukonfiguration war erfolgreich"
+      },
+      "entry_type": "Konversationsagent",
+      "error": {
+        "api_error": "Unerwarteter Fehler",
+        "cannot_connect": "Verbindung fehlgeschlagen",
+        "invalid_auth": "Ungültige Authentifizierung",
+        "invalid_extra_body": "Der Extra-Body muss ein JSON-Objekt sein und darf model, messages, stream, tools und response_format nicht setzen.",
+        "quota_exceeded": "Dein Konto oder API-Schlüssel hat kein ausreichendes Guthaben.",
+        "timeout": "Zeitüberschreitung bei der Verbindung.",
+        "unknown": "Unerwarteter Fehler"
+      },
+      "initiate_flow": {
+        "user": "Konversationsagent hinzufügen"
+      },
+      "step": {
+        "init": {
+          "data": {
+            "chat_model": "Modell",
+            "extra_body": "Extra-Body (JSON)",
+            "llm_hass_api": "Home Assistant steuern",
+            "max_tokens": "Maximale Anzahl Tokens in der Antwort",
+            "name": "Name",
+            "prompt": "Anweisungen",
+            "reasoning_effort": "Reasoning-Aufwand",
+            "recommended": "Empfohlene Modelleinstellungen",
+            "temperature": "Temperatur",
+            "thinking": "Thinking",
+            "top_p": "Top P"
+          },
+          "data_description": {
+            "chat_model": "Wähle das zu verwendende Modell.",
+            "extra_body": "Optionales JSON-Objekt, das in den Request-Body gemergt wird, z. B. für top_k oder min_p. Die Thinking-Einstellung wird darüber angewendet.",
+            "llm_hass_api": "Wähle aus, welche Home-Assistant-Schnittstellen das Modell nutzen darf.",
+            "max_tokens": "Maximale Anzahl Tokens, die zurückgegeben werden.",
+            "prompt": "Anweisungen, wie das LLM antworten soll. Kann ein Template sein.",
+            "reasoning_effort": "An den Server gesendeter Reasoning-Aufwand. Wird nur gesendet, wenn nicht „Server-Standard“ gewählt ist.",
+            "recommended": "Empfohlene Modelleinstellungen verwenden.",
+            "temperature": "Temperatur für die Variabilität der Antworten.",
+            "thinking": "Thinking des Modells an- oder ausschalten (als chat_template_kwargs.enable_thinking gesendet) oder dem Modell überlassen.",
+            "top_p": "Top-P-Wert für die Vielfalt der Antworten."
+          }
+        }
+      }
+    }
+  }
+}

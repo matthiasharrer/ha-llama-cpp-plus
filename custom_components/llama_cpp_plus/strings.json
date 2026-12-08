@@ -1,7 +1,8 @@
 {
   "config": {
     "abort": {
-      "already_configured": "Service is already configured"
+      "already_configured": "Service is already configured",
+      "reauth_successful": "Re-authentication was successful"
     },
     "error": {
       "api_error": "Unexpected error",
@@ -43,11 +44,57 @@
     }
   },
   "config_subentries": {
+    "ai_task_data": {
+      "abort": {
+        "cannot_connect": "Failed to connect",
+        "entry_not_loaded": "Cannot add things while the configuration is disabled.",
+        "invalid_auth": "Invalid authentication",
+        "reconfigure_successful": "Re-configuration was successful"
+      },
+      "entry_type": "AI Task",
+      "initiate_flow": {
+        "user": "Add AI Task"
+      },
+      "step": {
+        "init": {
+          "data": {
+            "chat_model": "Model",
+            "extra_body": "Extra body (JSON)",
+            "max_tokens": "Maximum tokens to return in response",
+            "reasoning_effort": "Reasoning effort",
+            "recommended": "Recommended model settings",
+            "temperature": "Temperature",
+            "thinking": "Thinking",
+            "top_p": "Top P"
+          },
+          "data_description": {
+            "chat_model": "Select the model to use.",
+            "extra_body": "Optional JSON object merged into the request body, for example to set top_k or min_p. The thinking setting is applied on top of it.",
+            "max_tokens": "Select the maximum number of tokens to return.",
+            "reasoning_effort": "Reasoning effort sent to the server. Only sent when not set to the server default.",
+            "recommended": "Select whether to use recommended model settings.",
+            "temperature": "Select the temperature for response variability.",
+            "thinking": "Turn the model's thinking on or off (sent as chat_template_kwargs.enable_thinking), or leave it to the model's default.",
+            "top_p": "Select the top P value for response diversity."
+          }
+        }
+      },
+      "error": {
+        "api_error": "Unexpected error",
+        "cannot_connect": "Failed to connect",
+        "invalid_auth": "Invalid authentication",
+        "invalid_extra_body": "The extra body must be a JSON object and must not set model, messages, stream, tools or response_format.",
+        "quota_exceeded": "Your account or API key has insufficient credits.",
+        "timeout": "Connection timed out.",
+        "unknown": "Unexpected error"
+      }
+    },
     "conversation": {
       "abort": {
         "cannot_connect": "Failed to connect",
         "entry_not_loaded": "Cannot add things while the configuration is disabled.",
-        "invalid_auth": "Invalid authentication"
+        "invalid_auth": "Invalid authentication",
+        "reconfigure_successful": "Re-configuration was successful"
       },
       "entry_type": "Conversation agent",
       "initiate_flow": {
@@ -57,24 +104,39 @@
         "init": {
           "data": {
             "chat_model": "Model",
+            "extra_body": "Extra body (JSON)",
             "llm_hass_api": "AI tools",
             "max_tokens": "Maximum tokens to return in response",
             "name": "Name",
             "prompt": "Instructions",
+            "reasoning_effort": "Reasoning effort",
             "recommended": "Recommended model settings",
             "temperature": "Temperature",
+            "thinking": "Thinking",
             "top_p": "Top P"
           },
           "data_description": {
             "chat_model": "Select the model to use.",
+            "extra_body": "Optional JSON object merged into the request body, for example to set top_k or min_p. The thinking setting is applied on top of it.",
             "llm_hass_api": "**Device control** only accesses the entities you expose to voice assistants. **Home Assistant** accesses everything and only works for administrators, not voice assistant devices.",
             "max_tokens": "Select the maximum number of tokens to return.",
             "prompt": "Instruct how the LLM should respond. This can be a template.",
+            "reasoning_effort": "Reasoning effort sent to the server. Only sent when not set to the server default.",
             "recommended": "Select whether to use recommended model settings.",
             "temperature": "Select the temperature for response variability.",
+            "thinking": "Turn the model's thinking on or off (sent as chat_template_kwargs.enable_thinking), or leave it to the model's default.",
             "top_p": "Select the top P value for response diversity."
           }
         }
+      },
+      "error": {
+        "api_error": "Unexpected error",
+        "cannot_connect": "Failed to connect",
+        "invalid_auth": "Invalid authentication",
+        "invalid_extra_body": "The extra body must be a JSON object and must not set model, messages, stream, tools or response_format.",
+        "quota_exceeded": "Your account or API key has insufficient credits.",
+        "timeout": "Connection timed out.",
+        "unknown": "Unexpected error"
       }
     }
   },
@@ -91,8 +153,17 @@
     "invalid_auth": {
       "message": "Invalid authentication: {message}."
     },
+    "invalid_extra_body": {
+      "message": "Invalid extra body: {message}."
+    },
+    "invalid_structured_response": {
+      "message": "The model did not return valid JSON for the requested structure: {message}."
+    },
     "json_parse_error": {
       "message": "Unexpected tool argument response: {message}."
+    },
+    "no_assistant_response": {
+      "message": "The model did not return a response."
     },
     "quota_exceeded": {
       "message": "Your account or API key has insufficient credits: {message}."
@@ -102,6 +173,24 @@
     },
     "unsupported_file_type": {
       "message": "Only images and PDF are supported by the OpenAI API, {file_path} is not an image file or PDF."
+    }
+  },
+  "selector": {
+    "reasoning_effort": {
+      "options": {
+        "default": "Server default (not sent)",
+        "none": "None",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      }
+    },
+    "thinking": {
+      "options": {
+        "default": "Model default",
+        "on": "On",
+        "off": "Off"
+      }
     }
   }
 }

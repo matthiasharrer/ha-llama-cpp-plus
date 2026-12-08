@@ -1,4 +1,4 @@
-"""Conversation support for llama.cpp."""
+"""Conversation support for llama.cpp Plus."""
 
 from typing import Literal, override
 
@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import LlamaCppConfigEntry
-from .const import CONF_STREAMING, DOMAIN
+from .const import CONF_STREAMING, DOMAIN, SUBENTRY_CONVERSATION
 from .entity import LlamaCppBaseLLMEntity
 
 
@@ -20,6 +20,9 @@ async def async_setup_entry(
 ) -> None:
     """Set up conversation entities."""
     for subentry in config_entry.subentries.values():
+        if subentry.subentry_type != SUBENTRY_CONVERSATION:
+            continue
+
         async_add_entities(
             [LlamaCppConversationEntity(config_entry, subentry)],
             config_subentry_id=subentry.subentry_id,

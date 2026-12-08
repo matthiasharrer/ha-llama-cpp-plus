@@ -1,4 +1,4 @@
-"""Base entity for llama.cpp Conversation."""
+"""Base entity for llama.cpp Plus."""
 
 import base64
 from collections.abc import AsyncGenerator, Callable
@@ -39,6 +39,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.json import json_dumps
 
 from .api import api_error_handler
+from .reasoning import InvalidExtraBody, build_request_kwargs
 from .const import (
     CONF_CHAT_MODEL,
     CONF_MAX_TOKENS,
@@ -68,7 +69,9 @@ def _format_structured_output(
     """Format structured output specification."""
     schema = probatio.to_openapi(
         structure,
-        custom_serializer=llm_api.custom_serializer if llm_api else None,
+        custom_serializer=(
+            llm_api.custom_serializer if llm_api else llm.selector_serializer
+        ),
         openapi_version="3.1.0",
     )
     return ResponseFormatJSONSchema(
@@ -359,6 +362,15 @@ class LlamaCppBaseLLMEntity(Entity):
                         ]
                     break
 
+        try:
+            request_kwargs = build_request_kwargs(options)
+        except InvalidExtraBody as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_extra_body",
+                translation_placeholders={"message": str(err)},
+            ) from err
+
         client: AsyncOpenAI = self.entry.runtime_data
         streaming = bool(
             self.entry.data.get(CONF_STREAMING, options.get(CONF_STREAMING, False))
@@ -380,6 +392,7 @@ class LlamaCppBaseLLMEntity(Entity):
                     ),
                     user=chat_log.conversation_id,
                     stream=cast(Any, streaming),
+                    **request_kwargs,
                 )
 
             convert_message: Callable[[Any], Any]

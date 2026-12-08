@@ -28,6 +28,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TemplateSelector,
+    TextSelector,
+    TextSelectorConfig,
 )
 
 from . import LlamaCppConfigEntry
@@ -41,18 +43,27 @@ from .api import (
 from .const import (
     CONF_BASE_URL,
     CONF_CHAT_MODEL,
+    CONF_EXTRA_BODY,
     CONF_MAX_TOKENS,
+    CONF_REASONING_EFFORT,
     CONF_RECOMMENDED,
     CONF_STREAMING,
     CONF_TEMPERATURE,
+    CONF_THINKING,
     CONF_TOP_P,
     DEFAULT_BASE_URL,
     DOMAIN,
     LOGGER,
+    REASONING_EFFORT_OPTIONS,
+    RECOMMENDED_AI_TASK_THINKING,
     RECOMMENDED_MAX_TOKENS,
     RECOMMENDED_TEMPERATURE,
     RECOMMENDED_TOP_P,
+    SUBENTRY_AI_TASK,
+    SUBENTRY_CONVERSATION,
+    THINKING_OPTIONS,
 )
+from .reasoning import InvalidExtraBody, parse_extra_body
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +78,29 @@ STEP_REAUTH_DATA_SCHEMA = probatio.Schema(
         probatio.Required(probatio.Secret(CONF_API_KEY)): str,
     }
 )
+
+
+def subentry_title(subentry_type: str, model: str) -> str:
+    """Return the title of a subentry for a model."""
+    title = model_name_to_title(model)
+    if subentry_type == SUBENTRY_AI_TASK:
+        return f"{title} AI Task"
+    return title
+
+
+def default_subentry_options(subentry_type: str, model: str) -> dict[str, Any]:
+    """Return the options of a new subentry."""
+    if subentry_type == SUBENTRY_AI_TASK:
+        return {
+            CONF_RECOMMENDED: True,
+            CONF_CHAT_MODEL: model,
+            CONF_THINKING: RECOMMENDED_AI_TASK_THINKING,
+        }
+    return {
+        CONF_RECOMMENDED: True,
+        CONF_LLM_HASS_API: [llm.LLM_API_ASSIST],
+        CONF_CHAT_MODEL: model,
+    }
 
 
 class LlamaCppConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -178,9 +212,6 @@ class LlamaCppConfigFlow(ConfigFlow, domain=DOMAIN):
                 except HomeAssistantError:
                     stream_support = False
 
-                base_options = {
-                    **user_input,
-                }
                 return self.async_create_entry(
                     title=self.data[CONF_BASE_URL],
                     data={
@@ -189,15 +220,15 @@ class LlamaCppConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                     subentries=[
                         {
-                            "subentry_type": "conversation",
-                            "data": {
-                                CONF_RECOMMENDED: True,
-                                CONF_LLM_HASS_API: [llm.LLM_API_ASSIST],
-                                **base_options,
-                            },
-                            "title": model_name_to_title(model),
+                            "subentry_type": subentry_type,
+                            "data": default_subentry_options(subentry_type, model),
+                            "title": subentry_title(subentry_type, model),
                             "unique_id": None,
-                        },
+                        }
+                        for subentry_type in (
+                            SUBENTRY_CONVERSATION,
+                            SUBENTRY_AI_TASK,
+                        )
                     ],
                 )
 
@@ -235,12 +266,13 @@ class LlamaCppConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> dict[str, type[ConfigSubentryFlow]]:
         """Return subentries supported by this integration."""
         return {
-            "conversation": ConversationSubentryFlowHandler,
+            SUBENTRY_CONVERSATION: LlamaCppSubentryFlowHandler,
+            SUBENTRY_AI_TASK: LlamaCppSubentryFlowHandler,
         }
 
 
-class ConversationSubentryFlowHandler(ConfigSubentryFlow):
-    """Flow for managing conversation subentries."""
+class LlamaCppSubentryFlowHandler(ConfigSubentryFlow):
+    """Flow for managing conversation and AI Task subentries."""
 
     options: dict[str, Any] | None = None
     models: list[str] | None = None
@@ -267,11 +299,9 @@ class ConversationSubentryFlowHandler(ConfigSubentryFlow):
             models = await self._get_models()
         except HomeAssistantError:
             return self.async_abort(reason="cannot_connect")
-        self.options = {
-            CONF_RECOMMENDED: True,
-            CONF_LLM_HASS_API: [llm.LLM_API_ASSIST],
-            CONF_CHAT_MODEL: recommended_model(models),
-        }
+        self.options = default_subentry_options(
+            self._subentry_type, recommended_model(models)
+        )
         return await self.async_step_init()
 
     async def async_step_reconfigure(
@@ -297,41 +327,55 @@ class ConversationSubentryFlowHandler(ConfigSubentryFlow):
             return self.async_abort(reason="cannot_connect")
 
         options = self.options
+        subentry_type = self._subentry_type
 
         if user_input is not None:
             model = user_input[CONF_CHAT_MODEL]
+            errors: dict[str, str] = {}
             try:
-                await async_validate_completions(
-                    self._openai_client,
-                    model=model,
-                    stream=self._get_entry().data.get(CONF_STREAMING, False),
-                )
-            except HomeAssistantError as err:
-                LOGGER.error("Model completion validation failed: %s", err)
+                parse_extra_body(user_input.get(CONF_EXTRA_BODY))
+            except InvalidExtraBody as err:
+                LOGGER.debug("Invalid extra body: %s", err)
+                errors[CONF_EXTRA_BODY] = "invalid_extra_body"
+            else:
+                try:
+                    await async_validate_completions(
+                        self._openai_client,
+                        model=model,
+                        stream=self._get_entry().data.get(CONF_STREAMING, False),
+                    )
+                except HomeAssistantError as err:
+                    LOGGER.error("Model completion validation failed: %s", err)
+                    errors["base"] = err.translation_key or "unknown"
+            if errors:
                 return self.async_show_form(
                     step_id="init",
                     data_schema=self.add_suggested_values_to_schema(
                         probatio.Schema(
-                            llama_cpp_config_option_schema(self.hass, options, models)
+                            llama_cpp_config_option_schema(
+                                self.hass, options, models, subentry_type
+                            )
                         ),
                         user_input,
                     ),
-                    errors={"base": err.translation_key or "unknown"},
+                    errors=errors,
                 )
 
             if self.source == "user":
                 return self.async_create_entry(
-                    title=model_name_to_title(user_input[CONF_CHAT_MODEL]),
+                    title=subentry_title(subentry_type, model),
                     data=user_input,
                 )
             return self.async_update_and_abort(
                 self._get_entry(),
                 self._get_reconfigure_subentry(),
                 data=user_input,
-                title=model_name_to_title(user_input[CONF_CHAT_MODEL]),
+                title=subentry_title(subentry_type, model),
             )
 
-        schema = llama_cpp_config_option_schema(self.hass, options, models)
+        schema = llama_cpp_config_option_schema(
+            self.hass, options, models, subentry_type
+        )
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
@@ -344,6 +388,7 @@ def llama_cpp_config_option_schema(
     hass: HomeAssistant,
     options: dict[str, Any],
     models: list[str] | None = None,
+    subentry_type: str = SUBENTRY_CONVERSATION,
 ) -> dict:
     """Return a schema for llama.cpp completion options."""
     hass_apis: list[SelectOptionDict] = [
@@ -357,25 +402,26 @@ def llama_cpp_config_option_schema(
 
     schema: dict[probatio.Required | probatio.Optional, Any] = {}
 
-    schema.update(
-        {
-            probatio.Optional(
-                CONF_PROMPT,
-                description={
-                    "suggested_value": options.get(
-                        CONF_PROMPT, llm.DEFAULT_INSTRUCTIONS_PROMPT
+    if subentry_type == SUBENTRY_CONVERSATION:
+        schema.update(
+            {
+                probatio.Optional(
+                    CONF_PROMPT,
+                    description={
+                        "suggested_value": options.get(
+                            CONF_PROMPT, llm.DEFAULT_INSTRUCTIONS_PROMPT
+                        )
+                    },
+                ): TemplateSelector(),
+                probatio.Optional(
+                    CONF_LLM_HASS_API,
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=hass_apis, multiple=True, mode=SelectSelectorMode.LIST
                     )
-                },
-            ): TemplateSelector(),
-            probatio.Optional(
-                CONF_LLM_HASS_API,
-            ): SelectSelector(
-                SelectSelectorConfig(
-                    options=hass_apis, multiple=True, mode=SelectSelectorMode.LIST
-                )
-            ),
-        }
-    )
+                ),
+            }
+        )
     schema.update(
         {
             probatio.Optional(
@@ -389,6 +435,27 @@ def llama_cpp_config_option_schema(
                     mode=SelectSelectorMode.DROPDOWN,
                     custom_value=True,
                 ),
+            ),
+            # Thinking and reasoning effort apply in recommended mode too
+            probatio.Optional(
+                CONF_THINKING,
+                description={"suggested_value": options.get(CONF_THINKING)},
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=THINKING_OPTIONS,
+                    translation_key=CONF_THINKING,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            probatio.Optional(
+                CONF_REASONING_EFFORT,
+                description={"suggested_value": options.get(CONF_REASONING_EFFORT)},
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=REASONING_EFFORT_OPTIONS,
+                    translation_key=CONF_REASONING_EFFORT,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
             ),
             probatio.Required(
                 CONF_RECOMMENDED, default=options.get(CONF_RECOMMENDED, False)
@@ -420,6 +487,11 @@ def llama_cpp_config_option_schema(
                 default=RECOMMENDED_TEMPERATURE,
                 visible=not_recommended,
             ): NumberSelector(NumberSelectorConfig(min=0, max=2, step=0.05)),
+            data_entry_flow.Optional(
+                CONF_EXTRA_BODY,
+                description={"suggested_value": options.get(CONF_EXTRA_BODY)},
+                visible=not_recommended,
+            ): TextSelector(TextSelectorConfig(multiline=True)),
         }
     )
     return schema
